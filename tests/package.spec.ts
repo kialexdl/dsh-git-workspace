@@ -33,7 +33,7 @@ describe('distributable plugin package', () => {
 
   it('uses a Schemastery runtime with volatile configuration references', async () => {
     const pkg = JSON.parse(await text('package.json')) as Record<string, any>
-    expect(pkg.dependencies['@deepseek-ai/schemastery']).toBe('3.18.5-alpha.1')
+    expect(pkg.dependencies['@deepseek-ai/schemastery']).toBe('3.18.5')
     const schema = z.object({ enabled: z.boolean().default(true).volatile() })
     expect(schema({}).enabled.get()).toBe(true)
     const buildScript = await text('build.mjs')
@@ -45,7 +45,7 @@ describe('distributable plugin package', () => {
     const host = await text('src/index.ts')
     const client = await text('src/client/index.tsx')
     expect(allowlist).not.toContain('0.1.5-rc.1')
-    expect(allowlist).toContain('@deepseek-ai/schemastery@3.18.5-alpha.1')
+    expect(allowlist).toContain('@deepseek-ai/schemastery@3.18.5')
     expect(host).toContain("export const SETTINGS_NAMESPACE = 'git-workspace'")
     expect(client).toContain("export const SETTINGS_ENTRY_ID = 'git-workspace'")
   })
@@ -61,7 +61,7 @@ describe('distributable plugin package', () => {
     const protocol = await text('src/shared/protocol.ts')
     expect(host).toContain('connection.fetch.register(')
     expect(host).not.toContain('rpc.intercept(')
-    expect(host).toContain('connection.operator')
+    expect(host).toContain('connection.browserPeer')
     expect(protocol).toContain("RPC_CHANNEL = '/api'")
   })
 
@@ -90,6 +90,8 @@ describe('distributable plugin package', () => {
     ['0.2.0-rc.2', true],
     ['0.2.0', true],
     ['0.2.1-alpha.1', true],
+    ['0.2.1-rc.1', true],
+    ['0.2.1-rc.2', true],
     ['0.2.2-alpha.1', true],
     ['0.3.0-alpha.1', false],
     ['0.3.0', false],
@@ -106,10 +108,10 @@ describe('distributable plugin package', () => {
 
   it('accepts the Cordis shipped by the minimum and development DSH versions', async () => {
     const pkg = JSON.parse(await text('package.json')) as Record<string, any>
-    for (const version of ['4.0.4', '4.0.5-alpha.1']) {
+    for (const version of ['4.0.4', '4.0.5-alpha.1', '4.0.5']) {
       expect(satisfies(version, pkg.peerDependencies['@deepseek-ai/cordis'], { includePrerelease: true })).toBe(true)
     }
-    expect(pkg.devDependencies['@deepseek-ai/dsh-client-connection']).toBe('0.2.1-alpha.1')
+    expect(pkg.devDependencies['@deepseek-ai/dsh-client-connection']).toBe('0.2.1-rc.1')
   })
 
   it('keeps Remotes hints out of the compact URL grid', async () => {

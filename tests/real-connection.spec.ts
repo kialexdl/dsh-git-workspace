@@ -6,11 +6,11 @@ import { RPC, RPC_CHANNEL, rpcMethod } from '../src/shared/protocol.ts'
 import { realConnection } from './helpers/real-connection.ts'
 
 describe('published DSH browser Connection → plugin Host transport', () => {
-  async function setup() {
+  async function setup(peerField: 'operator' | 'browserPeer' = 'browserPeer') {
     const routes = new Map<string, ConnectionFetchRoute>()
     const dispatch = vi.fn(async (endpoint: string, payload: unknown) => ({ ok: true as const, value: { endpoint, payload } }))
     const peer = { kind: 'authenticated-operator' }
-    registerTransport({ operator: peer, fetch: { register(route: ConnectionFetchRoute) {
+    registerTransport({ [peerField]: peer, fetch: { register(route: ConnectionFetchRoute) {
       routes.set(route.path, route)
       return async () => { routes.delete(route.path) }
     } } } as never, dispatch)
@@ -32,8 +32,8 @@ describe('published DSH browser Connection → plugin Host transport', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('loads workspaces and nested commit diffs through the real client validator', async () => {
-    const { connection, dispatch, peer } = await setup()
+  it.each(['operator', 'browserPeer'] as const)('loads workspaces and commit diffs on %s hosts', async peerField => {
+    const { connection, dispatch, peer } = await setup(peerField)
     const api = new GitWorkspaceApi(connection)
     await expect(api.workspaces()).resolves.toEqual({ endpoint: 'workspaces', payload: {} })
     await api.commitDiff('ws', 'repo', 'a'.repeat(40), 'src/main.ts')

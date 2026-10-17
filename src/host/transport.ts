@@ -5,9 +5,17 @@ import { RPC, RPC_CHANNEL, rpcMethod } from '../shared/protocol.ts'
 /**
  * Exact routes participate in Connection's authenticated /api carrier without
  * intercepting its gateway. DSH authenticates exact Fetch routes before
- * dispatch and exposes the admitted operator Peer through connection.operator.
+ * dispatch. New hosts name the shared browser Peer browserPeer; older hosts
+ * expose it as operator. Exact routes admit only owner Peers.
  */
-export function registerTransport(connection: HostConnectionHandle, handler: ConnectionRpcHandler): void {
+type TransportConnection = Pick<HostConnectionHandle, 'fetch'> & (
+  | { readonly browserPeer: Parameters<ConnectionRpcHandler>[3] }
+  | { readonly operator: Parameters<ConnectionRpcHandler>[3] }
+)
+
+export function registerTransport(connection: TransportConnection, handler: ConnectionRpcHandler): void {
+  const peer = 'browserPeer' in connection ? connection.browserPeer : connection.operator
+  if (peer === undefined) throw new Error('dsh-git-workspace: authenticated browser Peer unavailable')
   for (const endpoint of Object.values(RPC)) {
     connection.fetch.register({
       path: `${RPC_CHANNEL}/${rpcMethod(endpoint)}`,
@@ -22,7 +30,7 @@ export function registerTransport(connection: HostConnectionHandle, handler: Con
         if (!envelope.success) return new Response('Invalid RPC envelope', { status: 400 })
         const message = envelope.data
         if (message.method !== rpcMethod(endpoint)) return new Response('RPC method does not match endpoint', { status: 400 })
-        const result = await handler(endpoint, message.payload, request.signal, connection.operator)
+        const result = await handler(endpoint, message.payload, request.signal, peer)
         return Response.json({ type: 'server-response', rpcId: message.rpcId, result })
       },
     })

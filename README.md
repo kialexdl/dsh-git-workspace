@@ -4,36 +4,37 @@
 
 一个 DSH workspace 下可以同时发现和维护多个彼此独立的 Git 仓库，并在同一界面完成状态查看、暂存、提交、历史查看、分支与 Remote 维护、Fetch、Pull、Push 和批量网络操作。Remote 可按实际目标主机选择代理、直连、继承 Host 环境或阻止访问。
 
-> 支持 DSH `>=0.2.0-rc.2 <0.3.0-0`（插件源码版本 0.3.1）。升级前必须核对旧设置数据；详情见 [0.2.1 迁移说明](docs/DSH-0.2.1-ADAPTATION.md)。
+> 支持 DSH `>=0.2.0-rc.2 <0.3.0-0`（插件源码版本 0.3.2）。升级前必须核对旧设置数据；详情见 [0.2.1 迁移说明](docs/DSH-0.2.1-ADAPTATION.md)。
 
 > 兼容性完整复查见 [DSH 0.2.1 兼容性审计](docs/DSH-0.2.1-COMPAT-AUDIT.md)，包含已核对接口、已修复的测试和仍需运行的验收项目。
 
-## DSH 0.2.1 启动依赖修复
+## 最新版本适配（0.3.2）
 
-DSH 0.2.1 的 `Config` 字段使用 `.volatile()`，必须搭配支持该接口的 `@deepseek-ai/schemastery`。插件将此直接依赖固定为 `3.18.5-alpha.1`，与官方 DSH 0.2.1-alpha.1 源码保持一致。此前仓库中的 `pnpm-lock.yaml` 仍锁定旧版 `3.18.2` 和 DSH 0.1.5 的依赖，已从适配分支移除；本地执行安装命令会重新生成与新版依赖一致的锁文件。
+目标版本为 DSH `0.2.1-rc.2`（官方标签 `dsh-v0.2.1-rc.2`，提交 `687f282e`）。
 
-已有源码目录升级时，建议执行：
+- 通信服务优先读取新版 `browserPeer`（浏览器连接主体），兼容旧版 `operator`（操作主体），避免请求携带空主体。
+- 真实浏览器通信测试按包导出的 `browser` 条件选择入口，兼容新版服务器模块与浏览器模块分离的发布结构。
+- 开发依赖固定为已发布的 `0.2.1-rc.1`，Cordis 为 `4.0.5`，Schemastery 为 `3.18.5`；附带重新生成的锁文件。核对时 rc.2 的依赖包尚未同步至包仓库；本插件使用的接口源码在 rc.1 与 rc.2 标签间没有差异。
+- 保留宿主兼容范围 `>=0.2.0-rc.2 <0.3.0-0`，没有提高最低版本。
+- 已通过新版依赖下的全部 87 项测试、类型检查、构建和构建产物冒烟检查；最低版本另执行关键接口验证，详见 [本次适配说明](docs/DSH-0.2.1-RC-ADAPTATION.md)。完整桌面端和网页宿主人工验收仍需在实际使用环境完成。
+
+升级源码目录后执行：
 
 ```powershell
-git fetch origin
-git switch main
-git pull --ff-only origin main
-pnpm install --no-frozen-lockfile
-node -e "import('@deepseek-ai/schemastery').then(({default:z}) => console.log('volatile:', typeof z.boolean().default(true).volatile))"
+pnpm install --frozen-lockfile
 pnpm check
+node scripts/smoke-built.mjs
+dsh plugin --profile web add ./
 ```
 
-预期输出包含 `volatile: function`。如果不是，检查当前目录是否正确、依赖版本是否已更新。构建流程本身也包含运行时 API 自检，可以在 DSH 启动前阻止旧依赖进入构建产物。
+安装或更新后，支持热重载的环境按 DSH 提示刷新或重新加载；若提示无法热重载则重启。已有安装目录必须先更新源码并重新安装依赖、构建，单纯停用再启用插件不会替代这些步骤。
 
 ## 当前兼容基线
 
-- 宿主版本：DSH `>=0.2.0-rc.2 <0.3.0-0`（最低版本接口核对：`639ed01`；开发依赖基线：`5badb15`）。
-- 网络设置入口：插件管理 → `dsh-git-workspace` 详情页；新版设置编辑绑定 `git-workspace` profile 条目。
-- 旧版 `ctx.settings.register` / `settings.plugin.item` 已移除；网络设置使用 `volatile` 配置与 `plugins.bundle.config`。
-- 用户已验证此前 0.3.0 在 DSH 0.2.1-alpha.1 正常生效；新增的 0.2.0-rc.2 支持已通过该版本依赖下的类型检查、构建与 37 项关键接口测试，完整宿主验收仍待执行。
-- 宿主强制校验所有 `@deepseek-ai/dsh-*` 的 `peerDependencies`（宿主依赖声明）；顶层 `engines.dsh`（宿主版本声明）与之保持一致。`<0.3.0-0` 排除 0.3.0 的预发布版。
-- Cordis 运行范围为 `>=4.0.4 <5.0.0`；开发依赖继续固定在 0.2.1-alpha.1 配套版本，Schemastery 继续固定为 3.18.5-alpha.1。
-
+- 最低宿主版本：DSH `0.2.0-rc.2`；本次目标：`0.2.1-rc.2`。
+- 网络设置入口：插件管理 → `dsh-git-workspace` 详情页，配置绑定 `git-workspace` 条目。
+- 使用可动态编辑的配置引用和插件配置扩展点；不会调用已移除的 `ctx.settings.register`。
+- 新版 DSH 优先按顶层 `engines.dsh`（宿主版本声明）判断兼容性；旧版还会校验 DSH 宿主依赖，两个声明范围保持一致。
 
 ## 能力
 
@@ -56,10 +57,10 @@ pnpm check
 
 ## 环境要求
 
-- DSH `>=0.2.0-rc.2 <0.3.0-0`；本分支适配的官方源代码提交为 `5badb15`。
+- DSH `>=0.2.0-rc.2 <0.3.0-0`；本次核对的官方源代码提交为 `687f282e`。
 - Node.js `^22.19.0` 或 `>=24`；pnpm `11.7.0`。
 - Git 命令行；建议 Git `>=2.31`（代理策略依赖 `git --config-env`）。
-- `@deepseek-ai/schemastery` 精确版本 `3.18.5-alpha.1`，不要恢复旧版 `pnpm-lock.yaml`。
+- `@deepseek-ai/schemastery` 精确版本 `3.18.5`，使用随包提供的新锁文件。
 
 ## 安装和本地验证
 
