@@ -1,5 +1,9 @@
 # dsh-git-workspace
 
+> [!WARNING]
+> **本项目已弃用（Deprecated），后续不再维护或适配新的 DSH 版本。**
+> 请迁移至后继项目 [dsh-git-workbench](https://github.com/kialexdl/dsh-git-workbench)。本 README 以下内容仅供历史版本参考。
+
 面向 DeepSeek Harness（DSH）Web UI 的单 workspace 多 Git 仓库工作台。
 
 一个 DSH workspace 下可以同时发现和维护多个彼此独立的 Git 仓库，并在同一界面完成状态查看、暂存、提交、历史查看、分支与 Remote 维护、Fetch、Pull、Push 和批量网络操作。Remote 可按实际目标主机选择代理、直连、继承 Host 环境或阻止访问。
